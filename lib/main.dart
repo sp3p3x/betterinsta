@@ -29,6 +29,9 @@ class HomePage extends StatefulWidget {
 
 String baseURL = 'https://www.instagram.com/?variant=following';
 
+bool wasViewingStory = false;
+DateTime lastStoryExitReload = DateTime.fromMillisecondsSinceEpoch(0);
+
 WebViewController getWebview() {
   WebViewController controller = WebViewController();
   controller.setJavaScriptMode(JavaScriptMode.unrestricted);
@@ -52,12 +55,30 @@ WebViewController getWebview() {
 
         final url = change.url ?? '';
 
+        final uri = Uri.tryParse(url);
+        final path = uri?.path ?? '';
+
+        final isStoryUrl = path.startsWith('/stories/');
+        final isHomeUrl = path == '/' || path.isEmpty;
+
         // check if the changing url is pointing to reels
         if (url.contains('https://www.instagram.com/reels/')) {
           if (await controller.canGoBack()) {
             controller.goBack();
           } else {
             controller.loadRequest(Uri.parse(baseURL));
+          }
+        }
+
+        if (isStoryUrl) {
+          wasViewingStory = true;
+        } else if (wasViewingStory && isHomeUrl) {
+          wasViewingStory = false;
+          final now = DateTime.now();
+          if (now.difference(lastStoryExitReload).inSeconds >= 3) {
+            lastStoryExitReload = now;
+            await controller.reload();
+            return;
           }
         }
 
@@ -98,18 +119,18 @@ WebViewController getWebview() {
         btn.setAttribute('aria-label', 'Reload');
 
         Object.assign(btn.style, {
-            width: '30px',
-            height: '30px',
-            minWidth: '30px',
-            maxWidth: '30px',
-            marginLeft: '4px',
+            width: '40px',
+            height: '40px',
+            minWidth: '40px',
+            maxWidth: '40px',
+            // marginLeft: '4px',
             padding: '0',
             borderRadius: '999px',
-            border: '1px solid rgba(255,255,255,0.25)',
-            background: 'rgba(20,20,20,0.9)',
+            border: '0px solid rgba(255,255,255,0.25)',
+            background: 'rgba(0,0,0,0)',
             color: '#fff',
-            fontSize: '20px',
-            lineHeight: '26px',
+            fontSize: '40px',
+            // lineHeight: '26px',
             textAlign: 'center',
             alignSelf: 'center',
             flex: '0 0 26px',
@@ -331,6 +352,7 @@ const replaceAppBarText = () => {
         }
     } catch (e) {}
 };
+
 const addBackButtonBeforeIgLogo = () => {
   try {
     var igLogoSvg = document.querySelector('nav svg[aria-label="Instagram"], header svg[aria-label="Instagram"], svg[aria-label="Instagram"]');
@@ -403,11 +425,51 @@ const addBackButtonBeforeIgLogo = () => {
   } catch (e) {}
 };
 
+
+const applyStoryTrayGrid = () => {
+        try {
+            var tray = document.querySelector('[data-pagelet="story_tray"]');
+            var btn0 = tray ? tray.querySelector('[role="button"]') : null;
+            var row = btn0 ? btn0.parentElement : null;
+            var scroller = row ? row.parentElement : null;
+            if (!row || !scroller) return 'missing';
+            scroller.scrollLeft = 600;
+            scroller.dispatchEvent(new Event('scroll', { bubbles: true }));
+        setTimeout(() => {
+                if (scroller) {
+                    scroller.style.setProperty('width', '100%', 'important');
+                    scroller.style.setProperty('max-width', '100%', 'important');
+                    scroller.style.setProperty('overflow-x', 'clip', 'important');
+                    scroller.style.setProperty('overflow-y', 'visible', 'important');
+    
+            }
+            row.style.setProperty('display', 'grid', 'important');
+            row.style.setProperty('grid-template-columns', 'repeat(3, minmax(0, 1fr))', 'important');
+            row.style.setProperty('gap', '12px 6px', 'important');
+            row.style.setProperty('padding-left', '6px', 'important');
+            row.style.setProperty('padding-right', '6px', 'important');
+            row.style.setProperty('width', '100%', 'important');
+            row.style.setProperty('max-width', '100%', 'important');
+            row.style.setProperty('box-sizing', 'border-box', 'important');
+            row.style.setProperty('position', 'static', 'important');
+            var items = row.children;
+            for (var j = 0; j < items.length; j++) {
+                    items[j].style.setProperty('min-width', '0', 'important');
+                    items[j].style.setProperty('margin', '0', 'important');
+    
+            }
+        }, 200);
+    } catch (e) { }
+};
+
+
+
     const runCleanup = () => {
         addReloadButton();
         hideUnnecessaryStuff();
         hideExploreFypGrid();
         hideNonStoryHomeBranches();
+        applyStoryTrayGrid();
         replaceAppBarText();
         addBackButtonBeforeIgLogo();
     };
