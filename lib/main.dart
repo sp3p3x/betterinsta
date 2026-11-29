@@ -331,6 +331,77 @@ const replaceAppBarText = () => {
         }
     } catch (e) {}
 };
+const addBackButtonBeforeIgLogo = () => {
+  try {
+    var igLogoSvg = document.querySelector('nav svg[aria-label="Instagram"], header svg[aria-label="Instagram"], svg[aria-label="Instagram"]');
+    if (!igLogoSvg) return;
+
+    var logoTrigger = igLogoSvg.closest('[role="button"]') || igLogoSvg.closest('a') || igLogoSvg.parentElement;
+    if (!logoTrigger || !logoTrigger.parentElement) return;
+
+    logoTrigger.style.setProperty('display', 'none', 'important');
+    logoTrigger.setAttribute('aria-hidden', 'true');
+
+    var existing = document.getElementById('__custom_ig_back_btn');
+    if (existing) {
+      if (existing.isConnected) return;
+      existing.remove();
+    }
+
+    var hostRow = logoTrigger.parentElement;
+    hostRow.style.setProperty('display', 'inline-flex', 'important');
+    hostRow.style.setProperty('align-items', 'center', 'important');
+    hostRow.style.setProperty('flex-direction', 'row', 'important');
+    hostRow.style.setProperty('flex-wrap', 'nowrap', 'important');
+    hostRow.style.setProperty('gap', '6px', 'important');
+
+    var backBtn = document.createElement('button');
+    backBtn.id = '__custom_ig_back_btn';
+    backBtn.type = 'button';
+    backBtn.setAttribute('aria-label', 'Go to Following');
+    backBtn.style.setProperty('display', 'inline-flex', 'important');
+    backBtn.style.setProperty('align-items', 'center', 'important');
+    backBtn.style.setProperty('justify-content', 'center', 'important');
+    backBtn.style.setProperty('width', '40px', 'important');
+    backBtn.style.setProperty('height', '40px', 'important');
+    backBtn.style.setProperty('padding', '0', 'important');
+    backBtn.style.setProperty('margin', '0', 'important');
+    backBtn.style.setProperty('border', '0', 'important');
+    backBtn.style.setProperty('background', 'transparent', 'important');
+    backBtn.style.setProperty('color', 'currentColor', 'important');
+    backBtn.style.setProperty('cursor', 'pointer', 'important');
+    backBtn.style.setProperty('flex-shrink', '0', 'important');
+
+    var svgNs = 'http://www.w3.org/2000/svg';
+    var arrowSvg = document.createElementNS(svgNs, 'svg');
+    arrowSvg.setAttribute('aria-hidden', 'true');
+    arrowSvg.setAttribute('viewBox', '0 0 24 24');
+    arrowSvg.setAttribute('width', '26');
+    arrowSvg.setAttribute('height', '26');
+    arrowSvg.setAttribute('fill', 'none');
+    arrowSvg.setAttribute('stroke', 'currentColor');
+    arrowSvg.setAttribute('stroke-width', '2.4');
+    arrowSvg.setAttribute('stroke-linecap', 'round');
+    arrowSvg.setAttribute('stroke-linejoin', 'round');
+
+    var polyline = document.createElementNS(svgNs, 'polyline');
+    polyline.setAttribute('points', '15 18 9 12 15 6');
+
+    arrowSvg.appendChild(polyline);
+    backBtn.appendChild(arrowSvg);
+
+    backBtn.addEventListener('click', function(ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (typeof window.markFollowingTransition === 'function') {
+        window.markFollowingTransition();
+      }
+      window.location.assign('/?variant=following');
+    }, true);
+
+    hostRow.insertBefore(backBtn, logoTrigger);
+  } catch (e) {}
+};
 
     const runCleanup = () => {
         addReloadButton();
@@ -338,6 +409,7 @@ const replaceAppBarText = () => {
         hideExploreFypGrid();
         hideNonStoryHomeBranches();
         replaceAppBarText();
+        addBackButtonBeforeIgLogo();
     };
 
     // Wrap SPA history changes once
@@ -388,15 +460,25 @@ class _HomePageState extends State<HomePage> {
       canPop: false,
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
+
+        final uri = Uri.tryParse(await controller.currentUrl() ?? '');
+        final isHome = uri == null || uri.path.isEmpty || uri.path == '/';
+        final isFollowing = uri?.queryParameters['variant'] == 'following';
+
+        if (isHome && !isFollowing) {
+          await controller.loadRequest(
+            Uri.parse('https://www.instagram.com/?variant=following'),
+          );
+          return;
+        }
+
         if (await controller.canGoBack()) {
           await controller.goBack();
-        } else {
-          if (context.mounted) {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else {
-              SystemNavigator.pop();
-            }
+        } else if (context.mounted) {
+          if (Navigator.of(context).canPop()) {
+            Navigator.of(context).pop();
+          } else {
+            SystemNavigator.pop();
           }
         }
       },
