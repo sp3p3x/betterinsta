@@ -146,32 +146,51 @@ WebViewController getWebview() {
         });
     };
 
-    const hideNonStoryHomeBranches = () => {
-        const path = window.location.pathname;
-        const isHome = path === '/' || path === '';
-        if (!isHome) return;
+const hideNonStoryHomeBranches = () => {
+    const path = window.location.pathname;
+    const isHome = path === '/' || path === '';
+    if (!isHome) return;
 
-        const tray = document.querySelector('[data-pagelet="story_tray"]');
-        if (!tray) return;
+    const href = window.location.href || '';
+    const params = new URLSearchParams(window.location.search);
+    const isFollowingVariant =
+        params.get('variant') === 'following' ||
+        href.indexOf('variant=following') !== -1;
 
-        // Walk up until we find a container that has multiple child branches
-        let container = tray.parentElement;
-        while (container && container !== document.body) {
-            const siblings = Array.from(container.children).filter(el => el.tagName === 'DIV');
-            if (siblings.length > 1) {
-                for (const sib of siblings) {
-                    if (!sib.contains(tray)) {
-                        sib.style.setProperty('display', 'none', 'important');
-                    } else {
+    const tray = document.querySelector('[data-pagelet="story_tray"]');
+    if (!tray) return;
+
+    let container = tray.parentElement;
+    while (container && container !== document.body) {
+        const divChildren = Array.from(container.children).filter(
+            (el) => el.tagName === 'DIV'
+        );
+
+        if (divChildren.length > 1) {
+            if (isFollowingVariant) {
+                for (const sib of divChildren) {
+                    if (sib.dataset.hiddenByStoryFilter === '1') {
                         sib.style.removeProperty('display');
+                        delete sib.dataset.hiddenByStoryFilter;
                     }
                 }
-                break;
+                return;
             }
-            container = container.parentElement;
-        }
-    };
 
+            for (const sib of divChildren) {
+                if (!sib.contains(tray)) {
+                    sib.style.setProperty('display', 'none', 'important');
+                    sib.dataset.hiddenByStoryFilter = '1';
+                } else {
+                    sib.style.removeProperty('display');
+                    delete sib.dataset.hiddenByStoryFilter;
+                }
+            }
+            break;
+        }
+        container = container.parentElement;
+    }
+};
     const hideExploreFypGrid = () => {
         const path = window.location.pathname;
         if (!path.startsWith('/explore')) return;
@@ -201,7 +220,6 @@ WebViewController getWebview() {
             }
         }
     };
-
 
     const runCleanup = () => {
         addReloadButton();
