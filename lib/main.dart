@@ -27,64 +27,217 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
+String baseURL = 'https://instagram.com';
+
 WebViewController getWebview() {
   WebViewController controller = WebViewController();
   controller.setJavaScriptMode(JavaScriptMode.unrestricted);
+  controller.addJavaScriptChannel(
+    'ReloadButton',
+    onMessageReceived: (JavaScriptMessage message) {
+      if (message.message == 'reload') {
+        controller.reload();
+      }
+    },
+  );
   controller.setNavigationDelegate(
     NavigationDelegate(
       onProgress: (int progress) {
         // Update loading bar.
       },
       onPageStarted: (String url) {},
-      onPageFinished: (String url) {
-        // JS is vibecoded cuz I ain't got time for that bs
-        controller.runJavaScript('''
-          (function () {
-            const yeetBadStuff = () => {
-              // Hide Reels navigation item
-              document.querySelectorAll('a[href*="/reels"]').forEach(el => {
-                const outerDiv = el.closest('span.html-span')?.parentElement;
+      onPageFinished: (String url) {},
+      onUrlChange: (change) async {
+        // Since instagram is SPA (single page application) have to do it here instead of anywhere else
+
+        final url = change.url ?? '';
+
+        // check if the changing url is pointing to reels
+        if (url.contains('https://www.instagram.com/reels/')) {
+          if (await controller.canGoBack()) {
+            controller.goBack();
+          } else {
+            controller.loadRequest(Uri.parse(baseURL));
+          }
+        }
+
+        // JS stuff is mostly vibecoded cuz I ain't got time for that bs
+
+        await controller.runJavaScript('''
+
+(function () {
+    const addReloadButton = () => {
+        const existing = document.getElementById('__story_reload_btn');
+        if (existing) return;
+
+        const profileLink =
+            document.querySelector('a[href="/sp3p3x/"]') ||
+            document.querySelector('a[href^="/"][role="link"] img[alt*="profile picture" i]')?.closest('a');
+        const msgLink = document.querySelector('a[href="/direct/inbox/"]');
+
+        if (!profileLink || !msgLink) return;
+
+        // Find the shared row container holding both Messages and Profile
+        let row = profileLink.parentElement;
+        while (row && row !== document.body && !row.contains(msgLink)) {
+            row = row.parentElement;
+        }
+        if (!row) return;
+
+        // Get the direct child of `row` that wraps the profile link
+        let profileItem = profileLink;
+        while (profileItem.parentElement && profileItem.parentElement !== row) {
+            profileItem = profileItem.parentElement;
+        }
+        if (profileItem.parentElement !== row) return;
+
+        const btn = document.createElement('button');
+        btn.id = '__story_reload_btn';
+        btn.type = 'button';
+        btn.textContent = '↻';
+        btn.setAttribute('aria-label', 'Reload');
+
+        Object.assign(btn.style, {
+            width: '30px',
+            height: '30px',
+            minWidth: '30px',
+            maxWidth: '30px',
+            marginLeft: '4px',
+            padding: '0',
+            borderRadius: '999px',
+            border: '1px solid rgba(255,255,255,0.25)',
+            background: 'rgba(20,20,20,0.9)',
+            color: '#fff',
+            fontSize: '20px',
+            lineHeight: '26px',
+            textAlign: 'center',
+            alignSelf: 'center',
+            flex: '0 0 26px',
+            cursor: 'pointer',
+        });
+
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (window.ReloadButton) {
+                window.ReloadButton.postMessage('reload');
+            }
+        });
+
+        profileItem.insertAdjacentElement('afterend', btn);
+    };
+    const hideUnnecessaryStuff = () => {
+        // Hide Reels navigation item
+        document.querySelectorAll('a[href*="/reels"]').forEach(el => {
+            const outerDiv = el.closest('span.html-span')?.parentElement;
+            if (outerDiv && outerDiv.tagName === 'DIV') {
+                outerDiv.style.display = 'none';
+            }
+        });
+
+        // Hide "Use the app" banner
+        document.querySelectorAll('button').forEach(btn => {
+            if (btn.textContent.trim() === 'Use the app') {
+                const outerDiv = btn.closest('[data-visualcompletion="ignore"]')?.parentElement;
                 if (outerDiv && outerDiv.tagName === 'DIV') {
-                  outerDiv.style.display = 'none';
-                }
-              });
-
-              // Hide "Use the app" banner
-              document.querySelectorAll('button').forEach(btn => {
-                if (btn.textContent.trim() === 'Use the app') {
-                  const outerDiv = btn.closest('[data-visualcompletion="ignore"]')?.parentElement;
-                  if (outerDiv && outerDiv.tagName === 'DIV') {
                     outerDiv.style.display = 'none';
-                  }
                 }
-              });
+            }
+        });
+    };
+
+    const hideNonStoryHomeBranches = () => {
+        const path = window.location.pathname;
+        const isHome = path === '/' || path === '';
+        if (!isHome) return;
+
+        const tray = document.querySelector('[data-pagelet="story_tray"]');
+        if (!tray) return;
+
+        // Walk up until we find a container that has multiple child branches
+        let container = tray.parentElement;
+        while (container && container !== document.body) {
+            const siblings = Array.from(container.children).filter(el => el.tagName === 'DIV');
+            if (siblings.length > 1) {
+                for (const sib of siblings) {
+                    if (!sib.contains(tray)) {
+                        sib.style.setProperty('display', 'none', 'important');
+                    } else {
+                        sib.style.removeProperty('display');
+                    }
+                }
+                break;
+            }
+            container = container.parentElement;
+        }
+    };
+
+    const hideExploreFypGrid = () => {
+        const path = window.location.pathname;
+        if (!path.startsWith('/explore')) return;
+
+        const main = document.querySelector('main[role="main"]') || document.querySelector('main');
+        if (!main) return;
+
+        const nav = main.querySelector('nav');
+        if (!nav) return;
+
+        const searchInput = nav.querySelector('input[type="search"], input');
+        const isSearching =
+            (searchInput && searchInput.value.trim().length > 0) ||
+            document.activeElement === searchInput;
+
+        for (const child of Array.from(main.children)) {
+            if (child.tagName === 'NAV' || child.contains(nav)) {
+                child.style.removeProperty('display');
+                continue;
+            }
+            if (child.tagName === 'DIV') {
+                if (isSearching) {
+                    child.style.removeProperty('display');
+                } else {
+                    child.style.setProperty('display', 'none', 'important');
+                }
+            }
+        }
+    };
+
+
+    const runCleanup = () => {
+        addReloadButton();
+        hideUnnecessaryStuff();
+        hideExploreFypGrid();
+        hideNonStoryHomeBranches();
+    };
+
+    // Wrap SPA history changes once
+    if (!window.__spaHooksInstalled) {
+        window.__spaHooksInstalled = true;
+        for (const fn of ['pushState', 'replaceState']) {
+            const orig = history[fn];
+            history[fn] = function (...args) {
+                const ret = orig.apply(this, args);
+                requestAnimationFrame(runCleanup);
+                return ret;
             };
+        }
+        window.addEventListener('popstate', () => requestAnimationFrame(runCleanup));
+    }
 
-            yeetBadStuff();
-            new MutationObserver(yeetBadStuff).observe(document.body, {
-              childList: true,
-              subtree: true
-            });
-
-          })();
+    if (!window.__yeetObserver && document.body) {
+        window.__yeetObserver = new MutationObserver(() => {
+            requestAnimationFrame(runCleanup);
+        });
+        window.__yeetObserver.observe(document.body, {
+            childList: true,
+            subtree: true,
+        });
+    }
+})();
         ''');
       },
       onHttpError: (HttpResponseError error) {},
       onWebResourceError: (WebResourceError error) {},
-      onUrlChange: (change) async {
-        preventReelsNavigation(String url) async {
-          if (url.contains('https://www.instagram.com/reels/')) {
-            if (await controller.canGoBack()) {
-              await controller.goBack();
-            } else {
-              controller.loadRequest(Uri.parse('https://instagram.com'));
-            }
-          }
-        }
-
-        final url = change.url ?? '';
-        await preventReelsNavigation(url);
-      },
       onNavigationRequest: (NavigationRequest request) {
         if (request.url.startsWith('https://www.instagram.com/reels/')) {
           return NavigationDecision.prevent;
@@ -93,8 +246,7 @@ WebViewController getWebview() {
       },
     ),
   );
-  controller.loadRequest(Uri.parse('https://instagram.com'));
-
+  controller.loadRequest(Uri.parse(baseURL));
   return controller;
 }
 
