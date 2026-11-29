@@ -27,7 +27,7 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-String baseURL = 'https://instagram.com';
+String baseURL = 'https://www.instagram.com/?variant=following';
 
 WebViewController getWebview() {
   WebViewController controller = WebViewController();
@@ -221,11 +221,123 @@ const hideNonStoryHomeBranches = () => {
         }
     };
 
+const replaceAppBarText = () => {
+    try {
+        var headerLink = null;
+        var priorityLinks = document.querySelectorAll('h1 a, header a');
+        for (var i = 0; i < priorityLinks.length; i++) {
+            var cand = priorityLinks[i];
+            var cHref = cand.getAttribute('href') || '';
+            var cText = (cand.textContent || '').trim();
+            if (cHref.indexOf('variant=home') !== -1 || cText === 'Following' || cText === 'View Stories') {
+                headerLink = cand;
+                break;
+            }
+        }
+
+        if (!headerLink) {
+            var allLinks = document.querySelectorAll('a');
+            for (var k = 0; k < allLinks.length; k++) {
+                var a = allLinks[k];
+                var href = a.getAttribute('href') || '';
+                var txt = (a.textContent || '').trim();
+                if (href.indexOf('variant=home') !== -1 && (txt === 'Following' || txt === 'View Stories')) {
+                    headerLink = a;
+                    break;
+                }
+            }
+        }
+
+        if (!headerLink) return;
+
+        var updatedLabel = false;
+        var spans = headerLink.querySelectorAll('span');
+        for (var j = 0; j < spans.length; j++) {
+            var sp = spans[j];
+            if (sp.querySelector('svg')) continue;
+            for (var n = 0; n < sp.childNodes.length; n++) {
+                var node = sp.childNodes[n];
+                if (node.nodeType === 3) {
+                    var trimmed = (node.nodeValue || '').trim();
+                    if (trimmed === 'Following' && node.nodeValue !== 'View Stories') {
+                        node.nodeValue = 'View Stories';
+                        updatedLabel = true;
+                    }
+                }
+            }
+        }
+
+        if (!updatedLabel) {
+            for (var m = 0; m < headerLink.childNodes.length; m++) {
+                var direct = headerLink.childNodes[m];
+                if (direct.nodeType === 3 && (direct.nodeValue || '').trim() === 'Following') {
+                    direct.nodeValue = 'View Stories';
+                    updatedLabel = true;
+                    break;
+                }
+            }
+        }
+
+        if (!updatedLabel) {
+            for (var p = 0; p < spans.length; p++) {
+                var sEl = spans[p];
+                if (sEl.querySelector('svg')) continue;
+                if ((sEl.textContent || '').trim() === 'Following' && sEl.children.length === 0) {
+                    sEl.textContent = 'View Stories';
+                    break;
+                }
+            }
+        }
+
+        var existingCustomSvg = headerLink.querySelector('svg[data-story-icon-applied="1"]');
+        var currentSvg = headerLink.querySelector('svg');
+
+        if (!existingCustomSvg && currentSvg) {
+            var svgNs = 'http://www.w3.org/2000/svg';
+            var newSvg = document.createElementNS(svgNs, 'svg');
+            newSvg.setAttribute('aria-label', 'View Stories');
+            newSvg.setAttribute('role', 'img');
+            newSvg.setAttribute('viewBox', '0 0 24 24');
+            newSvg.setAttribute('width', '20');
+            newSvg.setAttribute('height', '20');
+            newSvg.setAttribute('fill', 'none');
+            newSvg.setAttribute('stroke', 'currentColor');
+            newSvg.setAttribute('stroke-width', '2');
+            newSvg.setAttribute('data-story-icon-applied', '1');
+
+            var circle = document.createElementNS(svgNs, 'circle');
+            circle.setAttribute('cx', '12');
+            circle.setAttribute('cy', '12');
+            circle.setAttribute('r', '9');
+
+            var play = document.createElementNS(svgNs, 'polygon');
+            play.setAttribute('points', '10,8.5 16,12 10,15.5');
+            play.setAttribute('fill', 'currentColor');
+            play.setAttribute('stroke', 'none');
+
+            newSvg.appendChild(circle);
+            newSvg.appendChild(play);
+
+            var iconHost = currentSvg.parentElement;
+            if (iconHost) {
+                if (iconHost.tagName === 'SPAN') {
+                    iconHost.style.setProperty('transform', 'none', 'important');
+                    iconHost.style.setProperty('display', 'inline-flex', 'important');
+                    iconHost.style.setProperty('align-items', 'center', 'important');
+                    iconHost.style.setProperty('margin-right', '6px', 'important');
+                }
+                iconHost.replaceChild(newSvg, currentSvg);
+            }
+        }
+    } catch (e) {}
+};
+
     const runCleanup = () => {
         addReloadButton();
         hideUnnecessaryStuff();
         hideExploreFypGrid();
         hideNonStoryHomeBranches();
+        replaceAppBarText();
     };
 
     // Wrap SPA history changes once
