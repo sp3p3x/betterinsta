@@ -43,6 +43,9 @@ WebViewController getWebview() {
       }
     },
   );
+  controller
+    ..setVerticalScrollBarEnabled(false)
+    ..setHorizontalScrollBarEnabled(false);
   controller.setNavigationDelegate(
     NavigationDelegate(
       onProgress: (int progress) {
@@ -241,7 +244,6 @@ const hideNonStoryHomeBranches = () => {
             }
         }
     };
-
 const replaceAppBarText = () => {
     try {
         var headerLink = null;
@@ -270,6 +272,12 @@ const replaceAppBarText = () => {
         }
 
         if (!headerLink) return;
+
+        headerLink.style.setProperty('display', 'inline-flex', 'important');
+        headerLink.style.setProperty('align-items', 'center', 'important');
+        headerLink.style.setProperty('justify-content', 'center', 'important');
+        headerLink.style.setProperty('gap', '12px', 'important');
+        headerLink.style.setProperty('width', '100%', 'important');
 
         var updatedLabel = false;
         var spans = headerLink.querySelectorAll('span');
@@ -319,12 +327,14 @@ const replaceAppBarText = () => {
             newSvg.setAttribute('aria-label', 'View Stories');
             newSvg.setAttribute('role', 'img');
             newSvg.setAttribute('viewBox', '0 0 24 24');
-            newSvg.setAttribute('width', '20');
-            newSvg.setAttribute('height', '20');
+            newSvg.setAttribute('width', '26');
+            newSvg.setAttribute('height', '26');
             newSvg.setAttribute('fill', 'none');
             newSvg.setAttribute('stroke', 'currentColor');
-            newSvg.setAttribute('stroke-width', '2');
+            newSvg.setAttribute('stroke-width', '2.2');
             newSvg.setAttribute('data-story-icon-applied', '1');
+            newSvg.style.setProperty('display', 'block', 'important');
+            newSvg.style.setProperty('flex-shrink', '0', 'important');
 
             var circle = document.createElementNS(svgNs, 'circle');
             circle.setAttribute('cx', '12');
@@ -345,14 +355,26 @@ const replaceAppBarText = () => {
                     iconHost.style.setProperty('transform', 'none', 'important');
                     iconHost.style.setProperty('display', 'inline-flex', 'important');
                     iconHost.style.setProperty('align-items', 'center', 'important');
-                    iconHost.style.setProperty('margin-right', '6px', 'important');
+                    iconHost.style.setProperty('justify-content', 'center', 'important');
+                    iconHost.style.setProperty('margin-right', '4px', 'important');
                 }
                 iconHost.replaceChild(newSvg, currentSvg);
             }
         }
+
+        var textSpans = headerLink.querySelectorAll('span');
+        for (var t = 0; t < textSpans.length; t++) {
+            var ts = textSpans[t];
+            if (!ts.querySelector('svg[data-story-icon-applied="1"]') && !ts.querySelector('svg')) {
+                ts.style.setProperty('display', 'inline-flex', 'important');
+                ts.style.setProperty('align-items', 'center', 'important');
+                ts.style.setProperty('font-size', '15px', 'important');
+                ts.style.setProperty('font-weight', '600', 'important');
+                ts.style.setProperty('line-height', '1', 'important');
+            }
+        }
     } catch (e) {}
 };
-
 const addBackButtonBeforeIgLogo = () => {
   try {
     var igLogoSvg = document.querySelector('nav svg[aria-label="Instagram"], header svg[aria-label="Instagram"], svg[aria-label="Instagram"]');
@@ -380,37 +402,49 @@ const addBackButtonBeforeIgLogo = () => {
     var backBtn = document.createElement('button');
     backBtn.id = '__custom_ig_back_btn';
     backBtn.type = 'button';
-    backBtn.setAttribute('aria-label', 'Go to Following');
+    backBtn.setAttribute('aria-label', 'View Posts');
     backBtn.style.setProperty('display', 'inline-flex', 'important');
     backBtn.style.setProperty('align-items', 'center', 'important');
     backBtn.style.setProperty('justify-content', 'center', 'important');
-    backBtn.style.setProperty('width', '40px', 'important');
+    backBtn.style.setProperty('gap', '6px', 'important');
+    backBtn.style.setProperty('width', 'auto', 'important');
     backBtn.style.setProperty('height', '40px', 'important');
-    backBtn.style.setProperty('padding', '0', 'important');
+    backBtn.style.setProperty('padding', '0 6px', 'important');
     backBtn.style.setProperty('margin', '0', 'important');
     backBtn.style.setProperty('border', '0', 'important');
     backBtn.style.setProperty('background', 'transparent', 'important');
     backBtn.style.setProperty('color', 'currentColor', 'important');
     backBtn.style.setProperty('cursor', 'pointer', 'important');
     backBtn.style.setProperty('flex-shrink', '0', 'important');
+    backBtn.style.setProperty('white-space', 'nowrap', 'important');
 
     var svgNs = 'http://www.w3.org/2000/svg';
     var arrowSvg = document.createElementNS(svgNs, 'svg');
     arrowSvg.setAttribute('aria-hidden', 'true');
     arrowSvg.setAttribute('viewBox', '0 0 24 24');
-    arrowSvg.setAttribute('width', '26');
-    arrowSvg.setAttribute('height', '26');
+    arrowSvg.setAttribute('width', '32');
+    arrowSvg.setAttribute('height', '32');
     arrowSvg.setAttribute('fill', 'none');
     arrowSvg.setAttribute('stroke', 'currentColor');
-    arrowSvg.setAttribute('stroke-width', '2.4');
+    arrowSvg.setAttribute('stroke-width', '2.8');
     arrowSvg.setAttribute('stroke-linecap', 'round');
     arrowSvg.setAttribute('stroke-linejoin', 'round');
+    arrowSvg.style.setProperty('flex-shrink', '0', 'important');
 
     var polyline = document.createElementNS(svgNs, 'polyline');
     polyline.setAttribute('points', '15 18 9 12 15 6');
 
     arrowSvg.appendChild(polyline);
+
+    var labelSpan = document.createElement('span');
+    labelSpan.textContent = 'View Posts';
+    labelSpan.style.setProperty('font-size', '15px', 'important');
+    labelSpan.style.setProperty('font-weight', '600', 'important');
+    labelSpan.style.setProperty('line-height', '1', 'important');
+    labelSpan.style.setProperty('color', 'currentColor', 'important');
+
     backBtn.appendChild(arrowSvg);
+    backBtn.appendChild(labelSpan);
 
     backBtn.addEventListener('click', function(ev) {
       ev.preventDefault();
@@ -462,7 +496,28 @@ const applyStoryTrayGrid = () => {
     } catch (e) { }
 };
 
-
+const hideScrollbars = () => {
+  try {
+    if (document.getElementById('__sp_hide_scrollbars')) return;
+    const style = document.createElement('style');
+    style.id = '__sp_hide_scrollbars';
+    style.textContent = `
+      *::-webkit-scrollbar,
+      *::-webkit-scrollbar-track,
+      *::-webkit-scrollbar-thumb {
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
+        background: transparent !important;
+      }
+      * {
+        scrollbar-width: none !important;
+        -ms-overflow-style: none !important;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(style);
+  } catch (e) {}
+};
 
     const runCleanup = () => {
         addReloadButton();
@@ -472,6 +527,7 @@ const applyStoryTrayGrid = () => {
         applyStoryTrayGrid();
         replaceAppBarText();
         addBackButtonBeforeIgLogo();
+        hideScrollbars();
     };
 
     // Wrap SPA history changes once
@@ -545,10 +601,9 @@ class _HomePageState extends State<HomePage> {
         }
       },
       child: Scaffold(
+        backgroundColor: Colors.black,
         appBar: AppBar(toolbarHeight: 10, backgroundColor: Colors.black),
-        body: SizedBox(
-          width: MediaQuery.sizeOf(context).width,
-          height: MediaQuery.sizeOf(context).height,
+        body: SizedBox.expand(
           child: SafeArea(child: WebViewWidget(controller: controller)),
         ),
       ),
