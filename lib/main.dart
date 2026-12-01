@@ -523,8 +523,126 @@ const hideScrollbars = () => {
     (document.head || document.documentElement).appendChild(style);
   } catch (e) {}
 };
+const setupDoubleTapLike = () => {
+  if (window.__sp_dtap_init) return;
+  window.__sp_dtap_init = true;
 
+  if (!document.getElementById('__sp_dtap_heart_style')) {
+    const style = document.createElement('style');
+    style.id = '__sp_dtap_heart_style';
+    style.textContent = `
+      @keyframes __sp_heart_pop {
+        0% {
+          opacity: 0;
+          transform: translate(-50%, -50%) scale(0.35) rotate(-12deg);
+        }
+        25% {
+          opacity: 0.96;
+          transform: translate(-50%, -50%) scale(1.18) rotate(4deg);
+        }
+        45% {
+          opacity: 1;
+          transform: translate(-50%, -50%) scale(0.98) rotate(0deg);
+        }
+        80% {
+          opacity: 0.9;
+          transform: translate(-50%, -50%) scale(1.04) translateY(-6px);
+        }
+        100% {
+          opacity: 0;
+          transform: translate(-50%, -50%) scale(1.2) translateY(-18px);
+        }
+      }
+      .__sp_dtap_heart {
+        position: fixed;
+        z-index: 999999;
+        pointer-events: none;
+        width: 84px;
+        height: 84px;
+        filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.35));
+        animation: __sp_heart_pop 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(style);
+  }
+
+  const showHeartAnimation = (x, y) => {
+    try {
+      const heart = document.createElement('div');
+      heart.className = '__sp_dtap_heart';
+      heart.style.left = `\${x}px`;
+      heart.style.top = `\${y}px`;
+      heart.innerHTML = `
+        <svg viewBox="0 0 24 24" width="84" height="84" fill="#ff3040" aria-hidden="true">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+      `;
+      (document.body || document.documentElement).appendChild(heart);
+      heart.addEventListener('animationend', () => heart.remove(), { once: true });
+      setTimeout(() => heart.remove(), 750);
+    } catch (e) {}
+  };
+
+  let lastTapTime = 0;
+  let lastTapX = 0;
+  let lastTapY = 0;
+
+  const triggerLikeControl = (likeSvg) => {
+    if (!likeSvg) return false;
+
+    let target = likeSvg.closest('button, [role="button"], [tabindex]');
+    if (!target) {
+      let el = likeSvg.parentElement;
+      for (let i = 0; i < 4 && el; i++) {
+        const style = window.getComputedStyle(el);
+        if (style.cursor === 'pointer' || el.getAttribute('role') === 'button') {
+          target = el;
+          break;
+        }
+        el = el.parentElement;
+      }
+      target = target || likeSvg.parentElement;
+    }
+
+    if (!target) return false;
+
+    const opts = { bubbles: true, cancelable: true, view: window };
+    target.dispatchEvent(new PointerEvent('pointerdown', opts));
+    target.dispatchEvent(new MouseEvent('mousedown', opts));
+    target.dispatchEvent(new PointerEvent('pointerup', opts));
+    target.dispatchEvent(new MouseEvent('mouseup', opts));
+    target.dispatchEvent(new MouseEvent('click', opts));
+    if (typeof target.click === 'function') {
+      target.click();
+    }
+    return true;
+  };
+
+  document.addEventListener('touchend', (e) => {
+    if (e.changedTouches.length !== 1) return;
+    const touch = e.changedTouches[0];
+    const now = Date.now();
+    const dt = now - lastTapTime;
+    const dist = Math.hypot(touch.clientX - lastTapX, touch.clientY - lastTapY);
+
+    lastTapTime = now;
+    lastTapX = touch.clientX;
+    lastTapY = touch.clientY;
+
+    if (dt > 40 && dt < 320 && dist < 40) {
+      const article = e.target.closest('article');
+      if (!article || !article.querySelector('video')) return;
+      if (e.target.closest('a, button, input, textarea, [role="button"]')) return;
+
+      const likeSvg = article.querySelector('svg[aria-label="Like"]');
+      triggerLikeControl(likeSvg);
+      // Show the heart pop even if the post was already liked
+      showHeartAnimation(touch.clientX, touch.clientY);
+    }
+  }, true);
+};
     const runCleanup = () => {
+    setupDoubleTapLike();
         addReloadButton();
         hideUnnecessaryStuff();
         hideExploreFypGrid();
