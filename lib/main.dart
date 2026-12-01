@@ -73,6 +73,11 @@ WebViewController getWebview() {
           }
         }
 
+        // essentially redirect to the "new" homepage which is the following variant if routed to /
+        if (url == 'https://www.instagram.com/') {
+          controller.loadRequest(Uri.parse(baseURL));
+        }
+
         if (isStoryUrl) {
           wasViewingStory = true;
         } else if (wasViewingStory && isHomeUrl) {
