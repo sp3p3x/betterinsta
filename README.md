@@ -1,17 +1,15 @@
-# betterinsta
+<div style="font-size: 1.5em;">
 
-A new Flutter project.
+# BetterInsta
 
-## Getting Started
+End the scroll. Switch to BetterInsta.
 
-This project is a starting point for a Flutter application.
+## Motivation
 
-A few resources to get you started if this is your first Flutter project:
+Let's start with this. Name one reel you saw yesterday. Forget that, what reel did you see 5 scrolls ago?
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+BetterInsta is what Instagram was before all the brainrot/slop doomscrolling and so many unnecessary bs got introduced. It tries to be what it was made to be; a place to share and see what your friends have shared. I remember when scrolling on Instagram used to stop when you have caught with all the posts from the people you follow, unlike the endless doomscroll that it is now.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+With BetterInsta, the scrolling has an end now.
+
+</div>
